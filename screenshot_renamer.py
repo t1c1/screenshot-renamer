@@ -15,6 +15,14 @@ import argparse
 from typing import Optional, Tuple
 import shutil
 
+# Import AI vision module (optional)
+try:
+    from ai_vision import VisionAnalyzer, load_api_config
+    AI_AVAILABLE = True
+except ImportError:
+    AI_AVAILABLE = False
+    print("💡 AI features not available. Install requirements for AI support.")
+
 # Common screenshot patterns
 SCREENSHOT_PATTERNS = [
     r'^Screenshot\s+(\d{4}-\d{2}-\d{2})\s+at\s+(\d{1,2}\.\d{2}\.\d{2})\s*(AM|PM)?\.(.+)$',  # macOS
@@ -86,12 +94,29 @@ def sanitize_name(name: str) -> str:
     return name
 
 def rename_screenshot(filepath: Path, description: Optional[str] = None,
-                     dry_run: bool = False) -> Tuple[Path, Path]:
+                     dry_run: bool = False, use_ai: bool = False) -> Tuple[Path, Path]:
     """Rename a screenshot file with date and description."""
     # Easter egg: t1c1 mode
     if description == 't1c1':
         print("🔥 T1C1 MODE ACTIVATED - MAXIMUM GANGSTA NAMING 🔥")
         description = 'absolute-fire'
+
+    # Try AI description if enabled and no manual description provided
+    if use_ai and AI_AVAILABLE and not description:
+        try:
+            config = load_api_config()
+            if config.get('ai_enabled', False):
+                print(f"🤖 Analyzing with {config['provider'].upper()}...")
+                analyzer = VisionAnalyzer(
+                    provider=config['provider'],
+                    api_key=config.get(f"{config['provider']}_api_key")
+                )
+                ai_description = analyzer.analyze_screenshot(filepath)
+                if ai_description:
+                    description = ai_description
+                    print(f"✨ AI suggests: {description}")
+        except Exception as e:
+            print(f"⚠️  AI analysis failed: {e}")
 
     # Get the date
     date_str = get_file_date(filepath)
@@ -221,6 +246,10 @@ Examples:
                        help='Preview changes without renaming files')
     parser.add_argument('-p', '--pattern', default='*.png',
                        help='File pattern to match (default: *.png)')
+    parser.add_argument('--ai', action='store_true',
+                       help='Use AI vision to generate descriptions')
+    parser.add_argument('--setup-ai', action='store_true',
+                       help='Configure AI vision settings')
 
     args = parser.parse_args()
 

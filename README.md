@@ -1,20 +1,22 @@
 # 📸 Screenshot Renamer
 
-**Gangsta file organization for your screenshots**
+**Gangsta file organization for your screenshots with AI Vision** 🤖
 
-Automatically rename and organize your screenshots with intelligent naming:
-- `2024-01-22_meeting-notes.png`
-- `2024-01-22_143022_slack.png`
-- `2024-01-22_code-review.png`
+Automatically rename and organize your screenshots with AI-powered descriptions:
+- `2024-01-22_slack-conversation.png`
+- `2024-01-22_code-review-terminal.png`
+- `2024-01-22_email-draft-gmail.png`
 
 ## 🚀 Features
 
+- **🤖 AI Vision** - Multimodal analysis using Ollama, OpenAI, or Anthropic
 - **Auto-watch** macOS Desktop for new screenshots
-- **Smart rename** with date + context-aware descriptions
+- **Smart rename** with date + AI-generated descriptions
 - **Auto-organize** into custom Documents folder
 - **Background service** - runs automatically on login
 - **CLI tool** for manual batch processing
-- **Cross-platform** ready (Windows/Android/iOS coming soon)
+- **Bring Your Own API Key** - Use your preferred AI provider
+- **Local-first option** with Ollama (free, private)
 
 ## ⚡ Quick Install
 
@@ -26,11 +28,48 @@ cd screenshot-renamer
 # Install dependencies
 pip install -r requirements.txt
 
-# Setup and configure
+# Setup AI vision (optional but recommended)
+./setup_ai.py
+
+# Configure destination folder
 ./screenshot_watcher.py --setup
 
 # Install as background service (macOS)
 ./screenshot_watcher.py --install
+```
+
+## 🤖 AI Vision Setup
+
+### Option 1: Ollama (Local, Free, Private)
+```bash
+# Install Ollama
+brew install ollama
+
+# Download vision model
+ollama pull llava
+
+# Start Ollama server
+ollama serve
+
+# Configure screenshot-renamer
+./setup_ai.py
+# Choose option 1 (Ollama)
+```
+
+### Option 2: OpenAI Vision (GPT-4)
+```bash
+# Configure with your API key
+./setup_ai.py
+# Choose option 2 (OpenAI)
+# Enter your API key from https://platform.openai.com/api-keys
+```
+
+### Option 3: Anthropic Claude Vision
+```bash
+# Configure with your API key
+./setup_ai.py
+# Choose option 3 (Anthropic)
+# Enter your API key from https://console.anthropic.com/
 ```
 
 ## 🎯 Usage
@@ -59,6 +98,12 @@ pip install -r requirements.txt
 
 # Rename single file with description
 ./screenshot_renamer.py screenshot.png -d "meeting-notes"
+
+# Use AI to analyze and rename
+./screenshot_renamer.py screenshot.png --ai
+
+# Process all screenshots with AI descriptions
+./screenshot_renamer.py ~/Desktop --ai
 
 # Preview changes without renaming (dry run)
 ./screenshot_renamer.py --dry-run

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+*.log
+output.log
+error.log
+
+# Config
+.screenshot-renamer/
+
+# Test files
+test_screenshots/
+*.png
+*.jpg
+*.jpeg
+*.gif

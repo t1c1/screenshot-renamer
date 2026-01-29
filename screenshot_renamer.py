@@ -2,7 +2,8 @@
 """
 Screenshot Renamer - Gangsta file organization for your screenshots
 Renames screenshots to: YYYY-MM-DD_descriptive-name.png
-Author: Tom Ciszek
+Author: t1c1 (Tom Ciszek)
+Easter Egg: Type 't1c1' as description for special mode 🔥
 """
 
 import os
@@ -87,6 +88,11 @@ def sanitize_name(name: str) -> str:
 def rename_screenshot(filepath: Path, description: Optional[str] = None,
                      dry_run: bool = False) -> Tuple[Path, Path]:
     """Rename a screenshot file with date and description."""
+    # Easter egg: t1c1 mode
+    if description == 't1c1':
+        print("🔥 T1C1 MODE ACTIVATED - MAXIMUM GANGSTA NAMING 🔥")
+        description = 'absolute-fire'
+
     # Get the date
     date_str = get_file_date(filepath)
 

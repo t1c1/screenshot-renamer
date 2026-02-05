@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 """
-Screenshot Watcher - Auto-rename and organize macOS screenshots
+Screenshot Watcher - Auto-rename and organize screenshots
 Monitors Desktop for new screenshots and instantly renames/moves them
+Supports macOS and Windows.
 Author: Tom Ciszek
 """
 
-import os
-import sys
 import time
 import shutil
 from pathlib import Path
 from datetime import datetime
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
-import subprocess
 import json
 from screenshot_renamer import rename_screenshot, sanitize_name
+from platform_utils import (
+    get_active_window_name,
+    open_file,
+    get_default_config,
+    setup_background_service,
+    remove_background_service,
+)
 
 class ScreenshotHandler(FileSystemEventHandler):
     """Handle new screenshot events."""
@@ -31,29 +36,17 @@ class ScreenshotHandler(FileSystemEventHandler):
         name = Path(filepath).name.lower()
         screenshot_indicators = [
             'screenshot', 'screen shot', 'screen recording',
-            'cleanshot', 'snagit', 'monosnap', 'skitch'
+            'cleanshot', 'snagit', 'monosnap', 'skitch',
+            # Windows indicators
+            'snip', 'annotation', 'sharex', 'greenshot',
         ]
         return any(indicator in name for indicator in screenshot_indicators)
 
     def get_smart_description(self, filepath):
         """Extract smart description from screenshot context."""
-        # Get active app when screenshot was taken
-        try:
-            # Get frontmost app using AppleScript
-            script = '''
-            tell application "System Events"
-                set frontApp to name of first application process whose frontmost is true
-            end tell
-            '''
-            result = subprocess.run(['osascript', '-e', script],
-                                 capture_output=True, text=True, timeout=2)
-            if result.returncode == 0:
-                app_name = result.stdout.strip().lower()
-                # Clean up app name
-                app_name = app_name.replace('.app', '').replace(' ', '-')
-                return sanitize_name(app_name)
-        except:
-            pass
+        app_name = get_active_window_name()
+        if app_name:
+            return sanitize_name(app_name)
         return None
 
     def on_created(self, event):
@@ -109,9 +102,9 @@ class ScreenshotHandler(FileSystemEventHandler):
             shutil.move(str(filepath), str(dest_path))
             print(f"✅ Moved to: {dest_path}")
 
-            # Open in Preview if requested
+            # Open with default app if requested
             if self.auto_open:
-                subprocess.run(['open', str(dest_path)])
+                open_file(dest_path)
 
             # Clean up processed files set periodically
             if len(self.processed_files) > 100:
@@ -125,13 +118,8 @@ def load_config():
     """Load configuration from ~/.screenshot-renamer/config.json."""
     config_path = Path.home() / '.screenshot-renamer' / 'config.json'
 
-    default_config = {
-        'destination': str(Path.home() / 'Documents' / 'Screenshots'),
-        'watch_dirs': [str(Path.home() / 'Desktop')],
-        'auto_open': False,
-        'organize_by_date': True,
-        'organize_by_app': False
-    }
+    # Get platform-specific defaults
+    default_config = get_default_config()
 
     if config_path.exists():
         try:
@@ -154,47 +142,12 @@ def save_config(config):
 
     print(f"💾 Config saved to {config_path}")
 
-def setup_daemon():
-    """Setup launchd daemon for auto-start on macOS."""
-    plist_content = f"""<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.tomciszek.screenshot-renamer</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>{sys.executable}</string>
-        <string>{Path(__file__).resolve()}</string>
-        <string>--daemon</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
-    <key>StandardOutPath</key>
-    <string>{Path.home()}/.screenshot-renamer/output.log</string>
-    <key>StandardErrorPath</key>
-    <string>{Path.home()}/.screenshot-renamer/error.log</string>
-</dict>
-</plist>"""
-
-    plist_path = Path.home() / 'Library' / 'LaunchAgents' / 'com.tomciszek.screenshot-renamer.plist'
-    plist_path.write_text(plist_content)
-
-    # Load the daemon
-    subprocess.run(['launchctl', 'unload', str(plist_path)], capture_output=True)
-    subprocess.run(['launchctl', 'load', str(plist_path)])
-
-    print(f"✅ Screenshot watcher installed as system service!")
-    print(f"📝 Logs: ~/.screenshot-renamer/")
-    print(f"🛑 To stop: launchctl unload {plist_path}")
 
 def main():
     import argparse
 
     parser = argparse.ArgumentParser(
-        description='📸 Screenshot Watcher - Auto-organize macOS screenshots',
+        description='Screenshot Watcher - Auto-organize screenshots (macOS/Windows)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Setup:
@@ -217,7 +170,7 @@ Examples:
     parser.add_argument('--setup', action='store_true',
                        help='Configure screenshot destination')
     parser.add_argument('--install', action='store_true',
-                       help='Install as macOS background service')
+                       help='Install as background service')
     parser.add_argument('--uninstall', action='store_true',
                        help='Remove background service')
     parser.add_argument('--daemon', action='store_true',
@@ -262,15 +215,12 @@ Examples:
 
     # Handle install mode
     if args.install:
-        setup_daemon()
+        setup_background_service()
         return
 
     # Handle uninstall mode
     if args.uninstall:
-        plist_path = Path.home() / 'Library' / 'LaunchAgents' / 'com.tomciszek.screenshot-renamer.plist'
-        subprocess.run(['launchctl', 'unload', str(plist_path)])
-        plist_path.unlink(missing_ok=True)
-        print("✅ Screenshot watcher uninstalled")
+        remove_background_service()
         return
 
     # Update config with CLI args

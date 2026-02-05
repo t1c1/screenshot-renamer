@@ -1,24 +1,27 @@
-# 📸 Screenshot Renamer
+# Screenshot Renamer
 
-**Gangsta file organization for your screenshots with AI Vision** 🤖
+**Cross-platform screenshot organization with AI Vision**
 
 Automatically rename and organize your screenshots with AI-powered descriptions:
 - `2024-01-22_slack-conversation.png`
 - `2024-01-22_code-review-terminal.png`
 - `2024-01-22_email-draft-gmail.png`
 
-## 🚀 Features
+## Features
 
-- **🤖 AI Vision** - Multimodal analysis using Ollama, OpenAI, or Anthropic
-- **Auto-watch** macOS Desktop for new screenshots
+- **AI Vision** - Multimodal analysis using Ollama, OpenAI, or Anthropic
+- **Cross-platform** - Works on macOS and Windows
+- **Auto-watch** Desktop for new screenshots
 - **Smart rename** with date + AI-generated descriptions
-- **Auto-organize** into custom Documents folder
+- **Auto-organize** into custom folder
 - **Background service** - runs automatically on login
 - **CLI tool** for manual batch processing
 - **Bring Your Own API Key** - Use your preferred AI provider
 - **Local-first option** with Ollama (free, private)
 
-## ⚡ Quick Install
+## Quick Install
+
+### macOS
 
 ```bash
 # Clone the repo
@@ -34,11 +37,33 @@ pip install -r requirements.txt
 # Configure destination folder
 ./screenshot_watcher.py --setup
 
-# Install as background service (macOS)
+# Install as background service
 ./screenshot_watcher.py --install
 ```
 
-## 🤖 AI Vision Setup
+### Windows
+
+```powershell
+# Clone the repo
+git clone https://github.com/t1c1/screenshot-renamer.git
+cd screenshot-renamer
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Setup AI vision (optional but recommended)
+python setup_ai.py
+
+# Configure destination folder
+python screenshot_watcher.py --setup
+
+# Install as background service (runs on login)
+python screenshot_watcher.py --install
+```
+
+**Note:** On Windows, the watcher monitors `Desktop` and `Pictures\Screenshots` by default. Screenshots from Win+PrtScn, Snipping Tool, Snip & Sketch, ShareX, and Greenshot are all recognized.
+
+## AI Vision Setup
 
 ### Option 1: Ollama (Local, Free, Private)
 ```bash
@@ -72,10 +97,11 @@ ollama serve
 # Enter your API key from https://console.anthropic.com/
 ```
 
-## 🎯 Usage
+## Usage
 
 ### Auto-Watch Mode (Recommended)
 
+**macOS:**
 ```bash
 # Configure destination folder (default: ~/Documents/Screenshots)
 ./screenshot_watcher.py --setup
@@ -85,6 +111,18 @@ ollama serve
 
 # Or run manually
 ./screenshot_watcher.py
+```
+
+**Windows:**
+```powershell
+# Configure destination folder (default: Pictures\Screenshots)
+python screenshot_watcher.py --setup
+
+# Install as Task Scheduler job (runs on login)
+python screenshot_watcher.py --install
+
+# Or run manually
+python screenshot_watcher.py
 ```
 
 ### Manual CLI Mode
@@ -112,15 +150,15 @@ ollama serve
 ./screenshot_renamer.py -r ~/Pictures
 ```
 
-## 🎨 How It Works
+## How It Works
 
-1. **Monitors** your Desktop for new screenshots
-2. **Detects** the active app when screenshot was taken
+1. **Monitors** your Desktop (and Screenshots folder on Windows) for new screenshots
+2. **Detects** the active app/window when screenshot was taken
 3. **Renames** with format: `YYYY-MM-DD_HHMMSS_description.png`
 4. **Moves** to your organized Screenshots folder
-5. **Optional** auto-opens in Preview
+5. **Optional** auto-opens with default viewer
 
-## ⚙️ Configuration
+## Configuration
 
 Config stored in `~/.screenshot-renamer/config.json`:
 
@@ -133,7 +171,7 @@ Config stored in `~/.screenshot-renamer/config.json`:
 }
 ```
 
-## 🛠️ Advanced Setup
+## Advanced Setup
 
 ### Custom Watch Directories
 
@@ -147,6 +185,7 @@ Config stored in `~/.screenshot-renamer/config.json`:
 
 ### Background Service Commands
 
+**macOS:**
 ```bash
 # Install service
 ./screenshot_watcher.py --install
@@ -158,34 +197,50 @@ Config stored in `~/.screenshot-renamer/config.json`:
 tail -f ~/.screenshot-renamer/output.log
 ```
 
-## 📝 File Naming Patterns
+**Windows:**
+```powershell
+# Install as Task Scheduler job
+python screenshot_watcher.py --install
+
+# Uninstall
+python screenshot_watcher.py --uninstall
+
+# View task status
+schtasks /query /tn "ScreenshotRenamerWatcher"
+```
+
+## File Naming Patterns
 
 Automatically recognizes and renames:
 - macOS: `Screenshot 2024-01-22 at 2.30.45 PM.png`
-- Windows: `2024-01-22 14_30_45.png` *(coming soon)*
-- Android: `Screenshot_20240122_143045.png` *(coming soon)*
-- iOS: `IMG_20240122_143045.png` *(coming soon)*
+- Windows Snipping Tool: `Screenshot 2024-01-22 143045.png`
+- Windows Win+PrtScn: `Screenshot (1).png`
+- Snip & Sketch: `Annotation 2024-01-22 143045.png`
+- ShareX: `ShareX_2024-01-22_screenshot.png`
+- Greenshot: `greenshot_2024-01-22_capture.png`
+- Android: `Screenshot_20240122_143045.png`
+- iOS: `IMG_20240122_143045.png`
 
-## 🔮 Roadmap
+## Roadmap
 
 - [x] macOS Desktop monitoring
 - [x] Background service installation
 - [x] Smart app-based naming
-- [ ] Windows support
+- [x] Windows support
 - [ ] Android ADB integration
 - [ ] iOS shortcuts integration
 - [ ] Cloud backup integration
-- [ ] AI-powered content description
+- [x] AI-powered content description
 
-## 🤝 Contributing
+## Contributing
 
 Pull requests welcome! Check out the [issues](https://github.com/t1c1/screenshot-renamer/issues) page.
 
-## 📜 License
+## License
 
 MIT - Go wild!
 
-## 🙏 Credits
+## Credits
 
 Forked and enhanced from [DrSkippy/pdf-renamer](https://github.com/DrSkippy/pdf-renamer)
 
@@ -193,4 +248,4 @@ Built by [Tom Ciszek](https://tomciszek.com) for everyone tired of `Screenshot 2
 
 ---
 
-*"Your screenshots deserve better names"* 🔥
+*"Your screenshots deserve better names"*

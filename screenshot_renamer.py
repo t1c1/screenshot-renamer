@@ -25,12 +25,21 @@ except ImportError:
 
 # Common screenshot patterns
 SCREENSHOT_PATTERNS = [
-    r'^Screenshot\s+(\d{4}-\d{2}-\d{2})\s+at\s+(\d{1,2}\.\d{2}\.\d{2})\s*(AM|PM)?\.(.+)$',  # macOS
-    r'^Screen\s*Shot\s+(\d{4}-\d{2}-\d{2})\s+at\s+(\d{1,2}\.\d{2}\.\d{2})\s*(AM|PM)?\.(.+)$',  # macOS alt
-    r'^(\d{4}-\d{2}-\d{2})\s+(\d{2}_\d{2}_\d{2})\.(.+)$',  # Windows
+    # macOS patterns
+    r'^Screenshot\s+(\d{4}-\d{2}-\d{2})\s+at\s+(\d{1,2}\.\d{2}\.\d{2})\s*(AM|PM)?\.(.+)$',
+    r'^Screen\s*Shot\s+(\d{4}-\d{2}-\d{2})\s+at\s+(\d{1,2}\.\d{2}\.\d{2})\s*(AM|PM)?\.(.+)$',
+    # Windows patterns
+    r'^Screenshot\s+(\d{4}-\d{2}-\d{2})\s+(\d{6})\.(.+)$',  # Snipping Tool
+    r'^Screenshot\s*\((\d+)\)\.(.+)$',  # Win+PrtScn
+    r'^Annotation\s+(\d{4}-\d{2}-\d{2})\s+(\d{6})\.(.+)$',  # Snip & Sketch
+    r'^ShareX[_-](\d{4}-\d{2}-\d{2})[_-].*\.(.+)$',  # ShareX
+    r'^greenshot[_-](\d{4}-\d{2}-\d{2})[_-].*\.(.+)$',  # Greenshot
+    r'^(\d{4}-\d{2}-\d{2})\s+(\d{2}_\d{2}_\d{2})\.(.+)$',  # Windows basic
+    # Mobile patterns
     r'^Screenshot_(\d{8})[-_](\d{6}).*\.(.+)$',  # Android
     r'^IMG_(\d{8})_(\d{6}).*\.(.+)$',  # iOS
-    r'^screenshot.*\.(.+)$',  # Generic
+    # Generic fallback
+    r'^screenshot.*\.(.+)$',
 ]
 
 def extract_date_from_filename(filename: str) -> Optional[str]:
@@ -168,7 +177,7 @@ def rename_screenshot(filepath: Path, description: Optional[str] = None,
     return filepath, new_path
 
 def process_directory(directory: Path, pattern: str = "*.png",
-                     dry_run: bool = False, recursive: bool = False) -> None:
+                     dry_run: bool = False, recursive: bool = False, use_ai: bool = False) -> None:
     """Process all screenshots in a directory."""
     # Compile patterns for common screenshot formats
     patterns = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.tiff", "*.webp"]
@@ -206,7 +215,7 @@ def process_directory(directory: Path, pattern: str = "*.png",
     skipped = 0
 
     for filepath in sorted(screenshots):
-        old_path, new_path = rename_screenshot(filepath, dry_run=dry_run)
+        old_path, new_path = rename_screenshot(filepath, dry_run=dry_run, use_ai=use_ai)
 
         if old_path == new_path:
             skipped += 1
@@ -264,7 +273,7 @@ Examples:
             print(f"❌ Error: {path.name} is not an image file")
             sys.exit(1)
 
-        old_path, new_path = rename_screenshot(path, args.description, args.dry_run)
+        old_path, new_path = rename_screenshot(path, args.description, args.dry_run, args.ai)
 
         if old_path == new_path:
             print(f"ℹ️  {old_path.name} is already properly formatted")
@@ -276,7 +285,7 @@ Examples:
         # Directory mode
         if args.description:
             print("⚠️  Warning: --description ignored in directory mode")
-        process_directory(path, args.pattern, args.dry_run, args.recursive)
+        process_directory(path, args.pattern, args.dry_run, args.recursive, args.ai)
 
     else:
         print(f"❌ Error: {path} not found")

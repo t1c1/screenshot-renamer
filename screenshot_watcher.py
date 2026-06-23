@@ -22,6 +22,13 @@ from platform_utils import (
     remove_background_service,
 )
 
+# AI vision is optional — fall back to app-name naming if unavailable.
+try:
+    from ai_vision import VisionAnalyzer, load_api_config
+    _AI_VISION_AVAILABLE = True
+except Exception:
+    _AI_VISION_AVAILABLE = False
+
 class ScreenshotHandler(FileSystemEventHandler):
     """Handle new screenshot events."""
 
@@ -30,6 +37,21 @@ class ScreenshotHandler(FileSystemEventHandler):
         self.destination_dir.mkdir(parents=True, exist_ok=True)
         self.auto_open = auto_open
         self.processed_files = set()
+
+        # Build the AI vision analyzer once (local Ollama by default, free/private).
+        # Honors api_config.json: provider + ai_enabled. None => app-name fallback only.
+        self.analyzer = None
+        if _AI_VISION_AVAILABLE:
+            try:
+                cfg = load_api_config()
+                if cfg.get('ai_enabled', True):
+                    self.analyzer = VisionAnalyzer(
+                        provider=cfg.get('provider', 'ollama'),
+                        api_key=(cfg.get('anthropic_api_key') or cfg.get('openai_api_key') or None),
+                    )
+                    print(f"🧠 AI vision: {cfg.get('provider', 'ollama')}")
+            except Exception as e:
+                print(f"⚠️  AI vision unavailable ({e}); using app-name fallback")
 
     def is_screenshot(self, filepath):
         """Check if file is a screenshot based on name pattern."""
@@ -43,7 +65,17 @@ class ScreenshotHandler(FileSystemEventHandler):
         return any(indicator in name for indicator in screenshot_indicators)
 
     def get_smart_description(self, filepath):
-        """Extract smart description from screenshot context."""
+        """Describe a screenshot by its CONTENT (AI vision), falling back to the
+        frontmost app name, then to None (generic 'screenshot')."""
+        # 1. Content-aware: ask the vision model what the screenshot shows.
+        if self.analyzer is not None:
+            try:
+                desc = self.analyzer.analyze_screenshot(Path(filepath))
+                if desc:
+                    return sanitize_name(desc)
+            except Exception as e:
+                print(f"⚠️  vision failed for {Path(filepath).name}: {e}")
+        # 2. Fallback: name after the app that was frontmost.
         app_name = get_active_window_name()
         if app_name:
             return sanitize_name(app_name)
@@ -239,8 +271,18 @@ Examples:
     print(f"🎯 Auto-open: {'Yes' if config['auto_open'] else 'No'}")
     print("\n⌨️  Press Ctrl+C to stop\n")
 
-    # Create event handler and observer
+    # Create event handlers and observer. One daemon owns both jobs:
+    #   ScreenshotHandler -> AI-rename screenshots into destination
+    #   TidyHandler       -> sort other loose files into typed folders
     handler = ScreenshotHandler(config['destination'], config['auto_open'])
+    tidy_handler = None
+    if config.get('tidy_files', True):
+        try:
+            from file_tidy import TidyHandler
+            tidy_handler = TidyHandler()
+            print("🗂️  File tidy: on (typed-folder sort)")
+        except Exception as e:
+            print(f"⚠️  File tidy unavailable ({e})")
     observer = Observer()
 
     # Add watchers for each directory
@@ -248,6 +290,8 @@ Examples:
         watch_path = Path(watch_dir).expanduser().resolve()
         if watch_path.exists():
             observer.schedule(handler, str(watch_path), recursive=False)
+            if tidy_handler is not None:
+                observer.schedule(tidy_handler, str(watch_path), recursive=False)
             print(f"✅ Monitoring: {watch_path}")
         else:
             print(f"⚠️  Skipping (not found): {watch_path}")

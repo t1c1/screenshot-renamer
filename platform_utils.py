@@ -152,6 +152,7 @@ def _setup_launchd_service():
     """Setup launchd daemon for auto-start on macOS."""
     script_path = Path(__file__).parent / 'screenshot_watcher.py'
 
+    workdir = script_path.parent.resolve()
     plist_content = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -161,9 +162,17 @@ def _setup_launchd_service():
     <key>ProgramArguments</key>
     <array>
         <string>{sys.executable}</string>
+        <string>-u</string>
         <string>{script_path.resolve()}</string>
         <string>--daemon</string>
     </array>
+    <key>WorkingDirectory</key>
+    <string>{workdir}</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>

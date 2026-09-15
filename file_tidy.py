@@ -19,6 +19,7 @@ Usage:
   python file_tidy.py <dir> --apply    # perform moves
 """
 
+import re
 import sys
 import time
 import shutil
@@ -75,6 +76,11 @@ def should_skip(p: Path) -> bool:
     if p.suffix.lower() in _PARTIAL_SUFFIXES:
         return True
     if is_screenshot(p.name):
+        return True
+    # The AI renamer owns files it stamps as <date>_<time>_<desc>. Its output
+    # often lacks the word "screenshot", so leave these alone or tidy would
+    # sweep renamed shots into an Images/ subfolder (re-nesting the folder).
+    if re.match(r"^\d{4}-\d{2}-\d{2}_\d{6}_", p.name):
         return True
     return False
 

@@ -6,6 +6,7 @@ Supports macOS and Windows.
 Author: Tom Ciszek
 """
 
+import re
 import time
 import shutil
 from pathlib import Path
@@ -56,6 +57,11 @@ class ScreenshotHandler(FileSystemEventHandler):
     def is_screenshot(self, filepath):
         """Check if file is a screenshot based on name pattern."""
         name = Path(filepath).name.lower()
+        # Loop guard: our own renamed output looks like 2026-07-10_101408_desc.png.
+        # When watch_dir == destination_dir, re-processing it (e.g. "..._screenshot.png"
+        # still matches below) would rename forever. Skip already-renamed files.
+        if re.match(r"^\d{4}-\d{2}-\d{2}_\d{6}_", Path(filepath).name):
+            return False
         screenshot_indicators = [
             'screenshot', 'screen shot', 'screen recording',
             'cleanshot', 'snagit', 'monosnap', 'skitch',
@@ -82,12 +88,23 @@ class ScreenshotHandler(FileSystemEventHandler):
         return None
 
     def on_created(self, event):
-        """Handle new file creation."""
+        """A file created in place (copied in, or written directly to its name)."""
         if event.is_directory:
             return
+        self._process(Path(event.src_path))
 
-        filepath = Path(event.src_path)
+    def on_moved(self, event):
+        """A file renamed INTO the folder. macOS screencapture (⌘⇧3/4/5) writes a
+        temp file in the destination dir then atomically renames it to the final
+        'Screenshot ....png' name, which watchdog reports as a move, not a create.
+        Without this, real screenshots are never detected. The date-prefix loop
+        guard in is_screenshot() keeps our own renames from re-triggering here."""
+        if event.is_directory:
+            return
+        self._process(Path(event.dest_path))
 
+    def _process(self, filepath):
+        """Rename + move one screenshot. Shared by on_created and on_moved."""
         # Check if it's a screenshot
         if not self.is_screenshot(filepath):
             return
